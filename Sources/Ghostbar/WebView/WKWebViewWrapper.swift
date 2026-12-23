@@ -1,5 +1,7 @@
 import WebKit
 import AVFoundation
+import UniformTypeIdentifiers
+import GhostbarCore
 
 class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
     let view: WKWebView
@@ -15,7 +17,11 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         view = WKWebView(frame: frame, configuration: config)
         view.setValue(false, forKey: "drawsBackground")
         super.init()
-        for name in ["sendMessage","loadModels","startRecording","stopRecording","stopStream","checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel","openSettings"] {
+        for name in [
+            "sendMessage","loadModels","startRecording","stopRecording","stopStream",
+            "checkWhisper","closeWindow","captureScreen","clearScreenshot","initModel",
+            "openSettings","setOpacity","togglePin","exportChat","saveModel","runSlashCommand"
+        ] {
             cc.add(self, name: name)
         }
         loadHTML()
@@ -48,6 +54,36 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             sendShortcut()
             sendCaptureShortcut()
             sendScreenshotPrompt()
+            sendWindowState()
+            sendSlashCommands()
+        case "saveModel":
+            if let body = message.body as? [String: Any],
+               let model = body["model"] as? String, !model.isEmpty {
+                UserDefaults.standard.set(model, forKey: "selectedModel")
+            }
+        case "setOpacity":
+            if let body = message.body as? [String: Any],
+               let value = (body["opacity"] as? NSNumber)?.doubleValue {
+                applyOpacity(value, notify: false)
+            }
+        case "togglePin":
+            togglePin()
+        case "exportChat":
+            guard let body = message.body as? [String: Any],
+                  let rawMessages = body["messages"] as? [[String: Any]] else { return }
+            let model = (body["model"] as? String) ?? ""
+            let items = rawMessages.compactMap { dict -> ChatMessage? in
+                guard let role = dict["role"] as? String,
+                      let content = dict["content"] as? String else { return nil }
+                return ChatMessage(role: role, content: content)
+            }
+            DispatchQueue.main.async { [weak self] in
+                self?.exportConversation(messages: items, model: model)
+            }
+        case "runSlashCommand":
+            guard let body = message.body as? [String: Any],
+                  let input = body["input"] as? String else { return }
+            handleSlashCommand(input)
         case "loadModels":   fetchModels()
         case "checkWhisper": checkWhisperInstall()
         case "startRecording":
@@ -75,8 +111,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
                 transcribe(audioURL: url) { [weak self] text in
                     DispatchQueue.main.async {
                         if let t = text {
-                            let esc = t.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "'", with: "\\'")
-                            self?.view.evaluateJavaScript("onTranscription('\(esc)')", completionHandler: nil)
+                            self?.view.evaluateJavaScript("onTranscription(\(JSBridge.stringLiteral(t)))", completionHandler: nil)
                         } else {
                             self?.view.evaluateJavaScript("onTranscription(null)", completionHandler: nil)
                         }
@@ -85,6 +120,98 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
             }
             recorder.stop()
         default: break
+        }
+    }
+
+    private func handleSlashCommand(_ input: String) {
+        switch SlashCommand.parse(input) {
+        case .notACommand:
+            break
+        case .clear:
+            storedScreenshot = nil
+            DispatchQueue.main.async {
+                self.view.evaluateJavaScript("onClearChat()", completionHandler: nil)
+            }
+        case .export:
+            DispatchQueue.main.async {
+                self.view.evaluateJavaScript("triggerExport()", completionHandler: nil)
+            }
+        case .setOpacity(let opacity):
+            applyOpacity(opacity, notify: true)
+        case .togglePin:
+            togglePin(notifyMessage: true)
+        case .help:
+            let md = SlashCommand.helpMarkdown()
+            DispatchQueue.main.async {
+                self.view.evaluateJavaScript("onInfoMarkdown(\(JSBridge.stringLiteral(md)), 'commands')", completionHandler: nil)
+            }
+        case .sendPrompt(let expanded):
+            DispatchQueue.main.async {
+                self.view.evaluateJavaScript("sendText(\(JSBridge.stringLiteral(expanded)))", completionHandler: nil)
+            }
+        case .error(let msg):
+            DispatchQueue.main.async {
+                self.view.evaluateJavaScript("onCommandError(\(JSBridge.stringLiteral(msg)))", completionHandler: nil)
+            }
+        }
+    }
+
+    private func applyOpacity(_ opacity: Double, notify: Bool) {
+        let clamped: Double
+        if let chatWin = (NSApp.delegate as? AppDelegate)?.chatWindow {
+            clamped = chatWin.setOpacity(opacity)
+        } else {
+            clamped = WindowPreferences.saveOpacity(opacity)
+            view.window?.alphaValue = CGFloat(clamped)
+        }
+        let pct = Int((clamped * 100).rounded())
+        DispatchQueue.main.async {
+            self.view.evaluateJavaScript("setOpacityUI(\(pct))", completionHandler: nil)
+            if notify {
+                self.view.evaluateJavaScript("showToast('Opacity: \(pct)%')", completionHandler: nil)
+            }
+        }
+    }
+
+    private func togglePin(notifyMessage: Bool = false) {
+        let pinned: Bool
+        if let chatWin = (NSApp.delegate as? AppDelegate)?.chatWindow {
+            pinned = chatWin.togglePinned()
+        } else {
+            pinned = !WindowPreferences.loadPinned()
+            WindowPreferences.savePinned(pinned)
+            view.window?.level = pinned ? .floating : .normal
+        }
+        DispatchQueue.main.async {
+            self.view.evaluateJavaScript("setPinUI(\(pinned))", completionHandler: nil)
+            if notifyMessage {
+                let label = pinned ? "Always-on-top: ON" : "Always-on-top: OFF"
+                self.view.evaluateJavaScript("showToast(\(JSBridge.stringLiteral(label)))", completionHandler: nil)
+            }
+        }
+    }
+
+    private func exportConversation(messages: [ChatMessage], model: String) {
+        guard !messages.isEmpty else {
+            view.evaluateJavaScript("showToast('Nothing to export yet')", completionHandler: nil)
+            return
+        }
+        let markdown = MarkdownExporter.format(messages: messages, model: model)
+        let panel = NSSavePanel()
+        panel.sharingType = .none
+        panel.title = "Export Conversation"
+        panel.nameFieldStringValue = MarkdownExporter.suggestedFilename()
+        panel.allowedContentTypes = [.init(filenameExtension: "md") ?? .plainText]
+        panel.canCreateDirectories = true
+
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try markdown.write(to: url, atomically: true, encoding: .utf8)
+            let msg = "Saved \(url.lastPathComponent)"
+            view.evaluateJavaScript("showToast(\(JSBridge.stringLiteral(msg)))", completionHandler: nil)
+        } catch {
+            let msg = "Export failed: \(error.localizedDescription)"
+            view.evaluateJavaScript("onCommandError(\(JSBridge.stringLiteral(msg)))", completionHandler: nil)
         }
     }
 
@@ -117,8 +244,19 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
 
     func sendSavedModel() {
         if let saved = UserDefaults.standard.string(forKey: "selectedModel") {
-            view.evaluateJavaScript("setSavedModel('\(saved)')", completionHandler: nil)
+            view.evaluateJavaScript("setSavedModel(\(JSBridge.stringLiteral(saved)))", completionHandler: nil)
         }
+    }
+
+    func sendWindowState() {
+        let pct = Int((WindowPreferences.loadOpacity() * 100).rounded())
+        let pinned = WindowPreferences.loadPinned()
+        view.evaluateJavaScript("setOpacityUI(\(pct)); setPinUI(\(pinned));", completionHandler: nil)
+    }
+
+    func sendSlashCommands() {
+        let json = JSBridge.jsonLiteral(SlashCommand.catalog)
+        view.evaluateJavaScript("setSlashCommands(\(json))", completionHandler: nil)
     }
 
     func sendShortcut() {
@@ -134,10 +272,7 @@ class WKWebViewWrapper: NSObject, WKScriptMessageHandler {
         if prompt.isEmpty {
             view.evaluateJavaScript("setScreenshotPrompt(null)", completionHandler: nil)
         } else {
-            let esc = prompt
-                .replacingOccurrences(of: "\\", with: "\\\\")
-                .replacingOccurrences(of: "'", with: "\\'")
-            view.evaluateJavaScript("setScreenshotPrompt('\(esc)')", completionHandler: nil)
+            view.evaluateJavaScript("setScreenshotPrompt(\(JSBridge.stringLiteral(prompt)))", completionHandler: nil)
         }
     }
 

@@ -41,6 +41,37 @@ html,body{height:100%;background:transparent;color:var(--text);
   cursor:pointer;transition:all .15s;line-height:1.4}
 #autoscroll-btn.on{border-color:var(--accent);color:var(--accent)}
 #autoscroll-btn:hover{border-color:var(--text);color:var(--text)}
+.hdr-btn{-webkit-appearance:none;appearance:none;background:none;
+  border:1px solid transparent;color:var(--muted);line-height:0;
+  padding:3px 4px;border-radius:4px;cursor:pointer;transition:all .15s;-webkit-app-region:no-drag}
+.hdr-btn:hover{color:var(--text);border-color:var(--border)}
+.hdr-btn.on{color:var(--accent);border-color:rgba(74,222,128,.35)}
+#opacity-wrap{position:relative;display:flex;align-items:center}
+#opacity-popover{display:none;position:fixed;top:40px;right:68px;
+  background:rgba(32,35,42,0.96);border:1px solid var(--border);border-radius:8px;
+  padding:8px 10px;z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.35);
+  min-width:170px;flex-direction:column;gap:5px}
+#opacity-popover.open{display:flex}
+#opacity-row{display:flex;align-items:center;justify-content:space-between;font-size:10px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+#opacity-val{color:var(--accent);font-weight:500}
+#opacity-slider{width:100%;accent-color:var(--accent);cursor:pointer;height:4px}
+#slash-menu{display:none;margin:0 12px 6px;background:rgba(30,33,40,0.96);
+  border:1px solid var(--border);border-radius:8px;overflow:hidden;
+  max-height:190px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.3);flex-shrink:0}
+#slash-menu.open{display:block}
+.slash-opt{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+  padding:6px 10px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.04);transition:background .1s}
+.slash-opt:last-child{border-bottom:none}
+.slash-opt:hover,.slash-opt.active{background:rgba(74,222,128,.12)}
+.slash-cmd{color:var(--accent);font-size:11.5px;font-weight:500;white-space:nowrap}
+.slash-desc{color:var(--muted);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.msg.info{background:rgba(74,222,128,.06);border-color:rgba(74,222,128,.22)}
+.msg.info .lbl{color:var(--accent)}
+#toast{position:fixed;top:46px;right:14px;background:rgba(30,33,40,0.95);
+  border:1px solid rgba(74,222,128,.4);color:var(--accent);font-size:10.5px;
+  padding:4px 9px;border-radius:5px;opacity:0;pointer-events:none;
+  transform:translateY(-4px);transition:opacity .18s,transform .18s;z-index:1100}
+#toast.visible{opacity:1;transform:translateY(0)}
 #model-wrap{position:relative;display:flex;align-items:center;gap:6px}
 #model-btn{background:transparent;border:none;color:var(--muted);
   font-family:var(--font);font-size:11.5px;cursor:pointer;outline:none;
@@ -152,16 +183,28 @@ html,body{height:100%;background:transparent;color:var(--text);
       <span id="backend-badge">ollama</span>
     </div>
     <div style="display:flex;align-items:center;gap:4px;-webkit-app-region:no-drag">
+      <button id="clear-btn" class="hdr-btn" title="New chat (⌘K)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+      <button id="pin-btn" class="hdr-btn on" title="Always on top: on (/pin)"><svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg></button>
+      <div id="opacity-wrap">
+        <button id="opacity-btn" class="hdr-btn" title="Window opacity (/opacity)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+        <div id="opacity-popover">
+          <div id="opacity-row"><span>Opacity</span><span id="opacity-val">100%</span></div>
+          <input id="opacity-slider" type="range" min="20" max="100" step="5" value="100" />
+        </div>
+      </div>
+      <button id="export-btn" class="hdr-btn" title="Export Markdown (/export)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></button>
       <button id="autoscroll-btn" title="Auto-scroll">↓</button>
       <button id="settings-btn" title="Settings"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
       <button id="close-btn" title="Close">×</button>
     </div>
   </div>
+  <div id="toast"></div>
   <div id="msgs"></div>
   <div id="hint"></div>
   <div id="screenshot-indicator" title="Screenshot attached — click to remove">📎 screenshot attached</div>
+  <div id="slash-menu"></div>
   <div id="bottom">
-    <textarea id="inp" placeholder="Message… (Enter to send)" rows="1"></textarea>
+    <textarea id="inp" placeholder="Message or / for commands…" rows="1"></textarea>
     <button id="screenshot-btn" class="action-btn" title="Capture screen"><svg width="16" height="14" viewBox="0 0 16 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M1 4V1h4M11 1h4v3M15 10v3h-4M5 13H1v-3"/></svg></button>
     <button id="mic-btn" class="action-btn" title="Record">🎙</button>
     <button id="btn" class="action-btn">↵</button>
@@ -277,14 +320,96 @@ const modelName     = document.getElementById('model-name');
 const modelDropdown = document.getElementById('model-dropdown');
 const backendBadge  = document.getElementById('backend-badge');
 
-modelBtn.addEventListener('click', e => { e.stopPropagation(); modelDropdown.classList.toggle('open'); });
-document.addEventListener('click', () => modelDropdown.classList.remove('open'));
+modelBtn.addEventListener('click', e => { e.stopPropagation(); opacityPopover.classList.remove('open'); modelDropdown.classList.toggle('open'); });
+document.addEventListener('click', () => { modelDropdown.classList.remove('open'); opacityPopover.classList.remove('open'); });
 
 document.getElementById('close-btn').addEventListener('click', () => {
   window.webkit.messageHandlers.closeWindow.postMessage({});
 });
 document.getElementById('settings-btn').addEventListener('click', () => {
   window.webkit.messageHandlers.openSettings.postMessage({});
+});
+
+// ── Header quick actions: Clear, Pin, Opacity, Export ────────────────────────
+const clearBtn       = document.getElementById('clear-btn');
+const pinBtn         = document.getElementById('pin-btn');
+const opacityBtn     = document.getElementById('opacity-btn');
+const opacityPopover = document.getElementById('opacity-popover');
+const opacitySlider  = document.getElementById('opacity-slider');
+const opacityVal     = document.getElementById('opacity-val');
+const exportBtn      = document.getElementById('export-btn');
+const toastEl        = document.getElementById('toast');
+let _toastTimer = null;
+
+function showToast(text) {
+  toastEl.textContent = text;
+  toastEl.classList.add('visible');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2000);
+}
+
+function setOpacityUI(pct) {
+  opacitySlider.value = pct;
+  opacityVal.textContent = pct + '%';
+}
+
+function setPinUI(pinned) {
+  pinBtn.classList.toggle('on', !!pinned);
+  pinBtn.title = pinned ? 'Always on top: on (/pin)' : 'Always on top: off (/pin)';
+}
+
+function onClearChat() {
+  if (streaming) {
+    window.webkit.messageHandlers.stopStream.postMessage({});
+    streaming = false; busy = false; currentBody = null;
+    btn.textContent = '↵'; btn.classList.remove('stopping');
+  }
+  messages = [];
+  lastUserText = '';
+  lastScreenshot = null;
+  _messagesLenBeforeLastUser = 0;
+  document.getElementById('msgs').innerHTML = '';
+  if (hasScreenshot) {
+    clearScreenshotUI();
+    window.webkit.messageHandlers.clearScreenshot.postMessage({});
+  }
+  closeSlashMenu();
+  showToast('New chat started');
+  document.getElementById('inp').focus();
+}
+
+function triggerExport() {
+  window.webkit.messageHandlers.exportChat.postMessage({messages: messages, model: model});
+}
+
+function onInfoMarkdown(md, label) {
+  const b = addMsg('info');
+  const lbl = b.closest('.msg') && b.closest('.msg').querySelector('.lbl');
+  if (lbl && label) lbl.textContent = label;
+  b.setAttribute('data-raw', md);
+  b.innerHTML = renderMarkdown(md);
+  b.classList.add('rendered');
+  const msgs = document.getElementById('msgs');
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function onCommandError(msg) {
+  addMsg('err').textContent = msg;
+}
+
+clearBtn.addEventListener('click', e => { e.stopPropagation(); onClearChat(); });
+pinBtn.addEventListener('click', e => { e.stopPropagation(); window.webkit.messageHandlers.togglePin.postMessage({}); });
+exportBtn.addEventListener('click', e => { e.stopPropagation(); triggerExport(); });
+opacityBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  modelDropdown.classList.remove('open');
+  opacityPopover.classList.toggle('open');
+});
+opacityPopover.addEventListener('click', e => e.stopPropagation());
+opacitySlider.addEventListener('input', () => {
+  const pct = Number(opacitySlider.value);
+  opacityVal.textContent = pct + '%';
+  window.webkit.messageHandlers.setOpacity.postMessage({opacity: pct / 100});
 });
 
 // ── Auto-scroll toggle ────────────────────────────────────────────────────────
@@ -333,6 +458,7 @@ function receiveModels(models, backend) {
       modelName.textContent = m.split(':')[0];
       modelDropdown.querySelectorAll('.model-opt').forEach(el => el.classList.toggle('active', el.textContent === m));
       modelDropdown.classList.remove('open');
+      window.webkit.messageHandlers.saveModel.postMessage({model: m});
     });
     modelDropdown.appendChild(div);
   });
@@ -391,6 +517,11 @@ function triggerCapture() {
 }
 
 document.addEventListener('keydown', e => {
+  if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    onClearChat();
+    return;
+  }
   if (captureShortcut.key &&
       e.metaKey===captureShortcut.cmd && e.altKey===captureShortcut.opt &&
       e.ctrlKey===captureShortcut.ctrl && e.shiftKey===captureShortcut.shift &&
@@ -487,7 +618,7 @@ function onMicError(msg) {
 function addMsg(role) {
   const c = document.getElementById('msgs'), d = document.createElement('div');
   d.className = 'msg ' + role;
-  const L = {user:'you', ai:model.split(':')[0], err:'error'};
+  const L = {user:'you', ai:model.split(':')[0], err:'error', info:'info'};
   d.innerHTML = '<div class="lbl">' + (L[role]||role) + '</div><div class="body"></div>';
   if (role === 'ai') {
     const copyBtn = document.createElement('button');
@@ -628,16 +759,128 @@ function sendText(text, withScreenshot) {
   window.webkit.messageHandlers.sendMessage.postMessage({messages: ctx, model: model, screenshot: hasImg || null});
 }
 
+// ── Slash commands autocomplete ───────────────────────────────────────────────
+let slashCommands = [];
+let slashMatches = [];
+let slashIndex = 0;
+let slashSelectedByKey = false;
+const slashMenu = document.getElementById('slash-menu');
+
+function setSlashCommands(list) { slashCommands = Array.isArray(list) ? list : []; }
+
+function closeSlashMenu() {
+  slashMenu.classList.remove('open');
+  slashMenu.innerHTML = '';
+  slashMatches = [];
+  slashIndex = 0;
+  slashSelectedByKey = false;
+}
+
+function updateSlashMenu() {
+  const inp = document.getElementById('inp');
+  const val = inp.value;
+  if (!val.startsWith('/') || /\\s/.test(val)) { closeSlashMenu(); return; }
+  const q = val.toLowerCase();
+  slashMatches = q === '/' ? slashCommands.slice() : slashCommands.filter(c => c.name.startsWith(q));
+  if (!slashMatches.length) { closeSlashMenu(); return; }
+  if (slashIndex >= slashMatches.length) slashIndex = 0;
+  slashMenu.innerHTML = '';
+  slashMatches.forEach((cmd, idx) => {
+    const row = document.createElement('div');
+    row.className = 'slash-opt' + (idx === slashIndex ? ' active' : '');
+    const left = document.createElement('span');
+    left.className = 'slash-cmd';
+    left.textContent = cmd.usage;
+    const right = document.createElement('span');
+    right.className = 'slash-desc';
+    right.textContent = cmd.summary;
+    row.appendChild(left);
+    row.appendChild(right);
+    row.addEventListener('mousedown', e => {
+      e.preventDefault();
+      applySlashSelection(cmd, true);
+    });
+    slashMenu.appendChild(row);
+  });
+  slashMenu.classList.add('open');
+}
+
+function applySlashSelection(cmd, executeImmediate) {
+  const inp = document.getElementById('inp');
+  const needsArg = cmd.usage.includes('<') || cmd.usage.includes('[');
+  if (needsArg && cmd.category === 'action') {
+    inp.value = cmd.name + ' ';
+    closeSlashMenu();
+    inp.focus();
+  } else if (needsArg && !executeImmediate) {
+    inp.value = cmd.name + ' ';
+    closeSlashMenu();
+    inp.focus();
+  } else if (needsArg && cmd.category === 'prompt' && !hasScreenshot) {
+    inp.value = cmd.name + ' ';
+    closeSlashMenu();
+    inp.focus();
+  } else {
+    inp.value = '';
+    inp.style.height = 'auto';
+    closeSlashMenu();
+    window.webkit.messageHandlers.runSlashCommand.postMessage({input: cmd.name});
+  }
+}
+
 function send() {
   const inp = document.getElementById('inp');
   let text = inp.value.trim();
   if (!text && hasScreenshot) text = screenshotPrompt || 'Look at this screenshot. Find any programming problem, error, or bug and explain how to fix it.';
   if (!text) return;
   inp.value = ''; inp.style.height = 'auto';
+  closeSlashMenu();
+  if (text.startsWith('/')) {
+    window.webkit.messageHandlers.runSlashCommand.postMessage({input: text});
+    return;
+  }
   sendText(text);
 }
 
-document.getElementById('inp').addEventListener('keydown', e => {
+const inpEl = document.getElementById('inp');
+inpEl.addEventListener('input', updateSlashMenu);
+inpEl.addEventListener('keydown', e => {
+  if (e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    onClearChat();
+    return;
+  }
+  if (slashMenu.classList.contains('open') && slashMatches.length) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      slashIndex = (slashIndex + 1) % slashMatches.length;
+      slashSelectedByKey = true;
+      updateSlashMenu();
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      slashIndex = (slashIndex - 1 + slashMatches.length) % slashMatches.length;
+      slashSelectedByKey = true;
+      updateSlashMenu();
+      return;
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      applySlashSelection(slashMatches[slashIndex], false);
+      return;
+    }
+    if (e.key === 'Enter' && !e.shiftKey && (slashSelectedByKey || inpEl.value.trim() === '/')) {
+      e.preventDefault();
+      applySlashSelection(slashMatches[slashIndex], true);
+      return;
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeSlashMenu();
+      return;
+    }
+  }
   if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
   setTimeout(() => { e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 72) + 'px'; }, 0);
 });

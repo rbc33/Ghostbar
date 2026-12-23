@@ -219,11 +219,32 @@ Works with any vision model: `llava`, `gpt-4o`, `gemma3`, `claude-opus-4-7`…
 |---|---|
 | Send message | **Enter** |
 | New line | **Shift+Enter** |
+| Clear chat | **⌘K** or `/clear` |
 | Voice input | **⌘⌥** |
 | Screenshot | **⌘⇧** |
 | Close | **Cmd+W** |
 
 All shortcuts customizable in Settings.
+
+---
+
+## Slash commands & quick controls
+
+Type `/` in the chat box to open the command palette (navigate with `↑` / `↓` / `Tab` / `Enter`), or use the header icons:
+
+| Command | Description |
+|---|---|
+| `/clear` | Clear conversation and reset context (`⌘K`) |
+| `/export` | Save conversation as a Markdown file (via an invisible Save panel) |
+| `/opacity <20-100>` | Adjust stealth window opacity (also available via the header slider) |
+| `/pin` | Toggle always-on-top floating mode |
+| `/hint [problem]` | Ask for a progressive hint without spoiling the full solution |
+| `/complexity [code]` | Analyze Big-O time and space complexity |
+| `/review [code]` | Review for bugs, edge cases, and improvements |
+| `/explain [topic]` | Explain clearly step by step |
+| `/concise [question]` | Answer in at most 3 short bullets |
+| `/summarize [text]` | Summarize key takeaways |
+| `/help` | Show commands and shortcuts inline |
 
 ---
 
@@ -244,6 +265,7 @@ PRs welcome. Open an issue first for large changes.
 ```bash
 git clone https://github.com/rbc33/Ghostbar.git
 cd Ghostbar
+swift test           # run GhostbarCore unit tests
 open Package.swift   # Xcode opens automatically
 ```
 
