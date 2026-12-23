@@ -1,12 +1,15 @@
 import Foundation
 
-protocol StreamParser {
+public protocol StreamParser {
     func token(from line: String) -> String?
 }
 
-struct OllamaStreamParser: StreamParser {
-    func token(from line: String) -> String? {
-        guard let d = line.data(using: .utf8),
+public struct OllamaStreamParser: StreamParser {
+    public init() {}
+
+    public func token(from line: String) -> String? {
+        let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
+        guard let d = trimmed.data(using: .utf8),
               let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any]
         else { return nil }
         // /api/chat format
@@ -16,9 +19,11 @@ struct OllamaStreamParser: StreamParser {
     }
 }
 
-struct AnthropicStreamParser: StreamParser {
-    func token(from line: String) -> String? {
-        var s = line
+public struct AnthropicStreamParser: StreamParser {
+    public init() {}
+
+    public func token(from line: String) -> String? {
+        var s = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
         if s.hasPrefix("data:") { s = String(s.dropFirst(5)).trimmingCharacters(in: .whitespaces) }
         if s.isEmpty { return nil }
         guard let d = s.data(using: .utf8),
@@ -31,9 +36,11 @@ struct AnthropicStreamParser: StreamParser {
     }
 }
 
-struct OpenAIStreamParser: StreamParser {
-    func token(from line: String) -> String? {
-        var s = line
+public struct OpenAIStreamParser: StreamParser {
+    public init() {}
+
+    public func token(from line: String) -> String? {
+        var s = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
         if s.hasPrefix("data:") { s = String(s.dropFirst(5)).trimmingCharacters(in: .whitespaces) }
         if s == "[DONE]" || s.isEmpty { return nil }
         guard let d = s.data(using: .utf8),

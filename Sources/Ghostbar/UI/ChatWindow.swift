@@ -1,5 +1,6 @@
 import AppKit
 import WebKit
+import GhostbarCore
 
 class ChatWindow: NSObject, NSWindowDelegate {
     let window: MovableWindow
@@ -27,12 +28,13 @@ class ChatWindow: NSObject, NSWindowDelegate {
         window.standardWindowButton(.closeButton)?.isHidden    = true
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden     = true
-        window.level = .floating
+        window.level = WindowPreferences.loadPinned() ? .floating : .normal
         if shouldCenter { window.center() }
         window.isReleasedWhenClosed = false
         window.sharingType = .none
         window.isOpaque = false
         window.backgroundColor = .clear
+        window.alphaValue = CGFloat(WindowPreferences.loadOpacity())
         window.hasShadow = true
 
         let visualEffect = NSVisualEffectView(frame: window.contentLayoutRect)
@@ -53,6 +55,27 @@ class ChatWindow: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
         window.sharingType = .none
+    }
+
+    @discardableResult
+    func setOpacity(_ value: Double) -> Double {
+        let clamped = WindowPreferences.saveOpacity(value)
+        window.alphaValue = CGFloat(clamped)
+        window.sharingType = .none
+        return clamped
+    }
+
+    func setPinned(_ pinned: Bool) {
+        WindowPreferences.savePinned(pinned)
+        window.level = pinned ? .floating : .normal
+        window.sharingType = .none
+    }
+
+    @discardableResult
+    func togglePinned() -> Bool {
+        let next = !WindowPreferences.loadPinned()
+        setPinned(next)
+        return next
     }
 
     func windowDidResize(_ notification: Notification) { saveFrame() }
